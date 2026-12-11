@@ -53,6 +53,8 @@ public class Plugin : BaseUnityPlugin
     private static FieldInfo rotorAngularSpeedField;
     private static FieldInfo rotorAngularSpeedNominalField;
     private Transmission cachedTransmission;
+    private Aircraft rotorOwner;
+    private float rotorRetryAt;
     private bool rotorLookupWarned;
 
     // Configurations
@@ -579,6 +581,19 @@ public class Plugin : BaseUnityPlugin
     {
         telemetryData.rotorAngularSpeed = 0f;
         telemetryData.rotorAngularSpeedNominal = 0f;
+        if (rotorOwner != aircraft)
+        {
+            rotorOwner = aircraft;
+            cachedTransmission = null;
+            rotorAngularSpeedField = rotorAngularSpeedNominalField = null;
+            rotorLookupWarned = false;
+            rotorRetryAt = 0;
+        }
+        if (aircraft == null) return;
+        float now = Time.unscaledTime;
+        bool missing = cachedTransmission == null || rotorAngularSpeedField == null || rotorAngularSpeedNominalField == null;
+        if (missing && now < rotorRetryAt && rotorRetryAt - now <= 2f) return;
+        if (missing) rotorRetryAt = now + 2f;
 
         if (cachedTransmission == null)
         {
