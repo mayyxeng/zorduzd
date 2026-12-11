@@ -44,6 +44,8 @@ public class Plugin : BaseUnityPlugin
     private static FieldInfo throttleGaugeAirbrakeField;
     private bool cachedHasAirbrake;
     private ThrottleGauge cachedThrottleGauge;
+    private Aircraft throttleGaugeOwner;
+    private float throttleGaugeRetryAt;
 
     // Rotor telemetry (helicopters only). The outputInterfaces field is known on Transmission
     // at compile time, but its element type only implements IPowerOutput, so the
@@ -505,8 +507,17 @@ public class Plugin : BaseUnityPlugin
 
         // Speedbrake: mirror the HUD logic from ThrottleGauge
         // "AIRBRAKE" shows when the gauge has airbrake=true and throttle==0
-        if (cachedThrottleGauge == null)
+        if (throttleGaugeOwner != aircraft)
         {
+            throttleGaugeOwner = aircraft;
+            cachedThrottleGauge = null;
+            cachedHasAirbrake = false;
+            throttleGaugeRetryAt = 0;
+        }
+        float gaugeNow = Time.unscaledTime;
+        if (cachedThrottleGauge == null && (gaugeNow >= throttleGaugeRetryAt || throttleGaugeRetryAt - gaugeNow > 5f))
+        {
+            throttleGaugeRetryAt = gaugeNow + 5f;
             cachedThrottleGauge = FindObjectOfType<ThrottleGauge>();
             // TODO: should we check that cachedThrottleGauge.aircraft is our aircraft?
             cachedHasAirbrake =
