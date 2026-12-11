@@ -347,6 +347,22 @@ public class Plugin : BaseUnityPlugin
         public int ammo;
     }
 
+    private string missingPilotReason;
+    private float missingPilotLogAt;
+    private int missingPilotRepeats;
+    private void ReportMissingPilot(string reason)
+    {
+        float now = Time.unscaledTime;
+        if (reason != missingPilotReason || now >= missingPilotLogAt || missingPilotLogAt - now > 15f)
+        {
+            Logger.LogError(reason + (missingPilotRepeats > 0 ? $" ({missingPilotRepeats} repeats suppressed)" : ""));
+            missingPilotReason = reason;
+            missingPilotRepeats = 0;
+            missingPilotLogAt = now + 15f;
+        }
+        else missingPilotRepeats++;
+    }
+
     private void FixedUpdate()
     {
         tickCount++;
@@ -363,12 +379,12 @@ public class Plugin : BaseUnityPlugin
         }
         if (aircraft.pilots.Length == 0)
         {
-            Logger.LogError("Could not retrive the local pilot");
+            ReportMissingPilot("Could not retrive the local pilot");
             return;
         }
         if (aircraft.pilots[0].currentState is PilotPlayerState == false)
         {
-            Logger.LogError("Could not retrive the pilot player state");
+            ReportMissingPilot("Could not retrive the pilot player state");
             return;
         }
 
